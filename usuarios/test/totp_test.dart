@@ -54,6 +54,26 @@ void main() {
       expect(TotpHelper.verifyTotp(secret, '123456'), isTrue);
     });
 
+    test('Cumple exactamente con los vectores oficiales RFC 6238 (Google Authenticator)', () {
+      const rfcSecret = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
+
+      // T = 59s -> 287082
+      final code59 = TotpHelper.generateTotp(rfcSecret, time: DateTime.fromMillisecondsSinceEpoch(59 * 1000, isUtc: true));
+      expect(code59, equals('287082'));
+
+      // T = 1111111109s -> 081804
+      final code1109 = TotpHelper.generateTotp(rfcSecret, time: DateTime.fromMillisecondsSinceEpoch(1111111109 * 1000, isUtc: true));
+      expect(code1109, equals('081804'));
+
+      // T = 1234567890s -> 005924
+      final code1234 = TotpHelper.generateTotp(rfcSecret, time: DateTime.fromMillisecondsSinceEpoch(1234567890 * 1000, isUtc: true));
+      expect(code1234, equals('005924'));
+
+      // T = 2000000000s -> 279037
+      final code2000 = TotpHelper.generateTotp(rfcSecret, time: DateTime.fromMillisecondsSinceEpoch(2000000000 * 1000, isUtc: true));
+      expect(code2000, equals('279037'));
+    });
+
     testWidgets('QrImageView compila y renderiza código QR de Google Authenticator', (tester) async {
       final uri = TotpHelper.getOtpAuthUri(secret: 'JBSWY3DPEHPK3PXP', email: 'test@correo.com');
       await tester.pumpWidget(
