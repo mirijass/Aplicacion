@@ -52,6 +52,189 @@
         }
       });
     }
+
+    // =========================================================================
+    // Autenticación Biométrica REAL en Web mediante WebAuthn (Face ID / Touch ID / Huella)
+    // Requiere verificación real del sensor del dispositivo; nunca aprueba sola.
+    // =========================================================================
+    window._webAuthnPlatformAvailable = null;
+    if (window.PublicKeyCredential && typeof PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable === 'function') {
+      PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()
+        .then(function(avail) { window._webAuthnPlatformAvailable = !!avail; })
+        .catch(function() { window._webAuthnPlatformAvailable = false; });
+    } else {
+      window._webAuthnPlatformAvailable = false;
+    }
+
+    window.clearWebBiometricCredential = function(userId) {
+      try {
+        var key = 'webauthn_cred_v1_' + String(userId || 'default').trim().toLowerCase();
+        localStorage.removeItem(key);
+        return true;
+      } catch (e) {
+        return false;
+      }
+    };
+
+    window.realBiometricAuth = function(userId, displayName, forceReRegister) {
+      function b64ToBytes(b64) {
+        var bin = atob(b64);
+        var bytes = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return bytes;
+      }
+      function bytesToB64(buffer) {
+        var bytes = new Uint8Array(buffer);
+        var bin = '';
+        for (var i = 0; i < bytes.byteLength; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin);
+      }
+      function randomBytes(len) {
+        var arr = new Uint8Array(len);
+        crypto.getRandomValues(arr);
+        return arr;
+      }
+
+      if (!window.isSecureContext) {
+        return Promise.resolve(JSON.stringify({
+          ok: false,
+          code: 'INSECURE_CONTEXT',
+          msg: 'La autenticación biométrica requiere una conexión segura (HTTPS).'
+        }));
+      }
+
+      if (!window.PublicKeyCredential || !navigator.credentials) {
+        return Promise.resolve(JSON.stringify({
+          ok: false,
+          code: 'NOT_SUPPORTED',
+          msg: 'Tu navegador no soporta autenticación biométrica (Huella / Face ID).'
+        }));
+      }
+
+      if (window._webAuthnPlatformAvailable === false) {
+        return Promise.resolve(JSON.stringify({
+          ok: false,
+          code: 'NO_HARDWARE',
+          msg: 'Este dispositivo no tiene Huella Dactilar, Face ID ni Windows Hello configurado.'
+        }));
+      }
+
+      var cleanUser = String(userId || 'usuario@mitiendita.app').trim().toLowerCase();
+      var cleanName = String(displayName || cleanUser).trim();
+      var storageKey = 'webauthn_cred_v1_' + cleanUser;
+
+      if (forceReRegister) {
+        try { localStorage.removeItem(storageKey); } catch (_) {}
+      }
+
+      var savedCredId = null;
+      try {
+        savedCredId = localStorage.getItem(storageKey);
+      } catch (_) {}
+
+      var host = window.location.hostname;
+      var isIp = /^(\d{1,3}\.){3}\d{1,3}$/.test(host);
+      var challenge = randomBytes(32);
+
+      var authPromise;
+      if (savedCredId) {
+        // Verificar identidad usando la credencial biométrica ya vinculada en este dispositivo
+        var getOptions = {
+          publicKey: {
+            challenge: challenge,
+            allowCredentials: [{
+              id: b64ToBytes(savedCredId),
+              type: 'public-key',
+              transports: ['internal']
+            }],
+            userVerification: 'required',
+            timeout: 60000
+          }
+        };
+        if (!isIp && host) {
+          getOptions.publicKey.rpId = host;
+        }
+        authPromise = navigator.credentials.get(getOptions).then(function(assertion) {
+          if (assertion && assertion.response && assertion.response.signature && assertion.response.signature.byteLength > 0) {
+            return JSON.stringify({
+              ok: true,
+              code: 'OK',
+              msg: 'Identidad biométrica verificada correctamente.'
+            });
+          }
+          return JSON.stringify({
+            ok: false,
+            code: 'INVALID_RESPONSE',
+            msg: 'No se recibió una firma biométrica válida. Acceso denegado.'
+          });
+        });
+      } else {
+        // Primera vez en este dispositivo: registrar llave biométrica exigiendo verificación real
+        var encoder = new TextEncoder();
+        var userBytes = encoder.encode(cleanUser).slice(0, 64);
+        var rpObj = isIp ? { name: 'Mi Tiendita App' } : { name: 'Mi Tiendita App', id: host };
+
+        var createOptions = {
+          publicKey: {
+            challenge: challenge,
+            rp: rpObj,
+            user: {
+              id: userBytes,
+              name: cleanUser,
+              displayName: cleanName
+            },
+            pubKeyCredParams: [
+              { type: 'public-key', alg: -7 },
+              { type: 'public-key', alg: -257 }
+            ],
+            authenticatorSelection: {
+              authenticatorAttachment: 'platform',
+              userVerification: 'required',
+              residentKey: 'preferred'
+            },
+            timeout: 60000,
+            attestation: 'none'
+          }
+        };
+
+        authPromise = navigator.credentials.create(createOptions).then(function(cred) {
+          if (cred && cred.rawId && cred.rawId.byteLength > 0) {
+            try {
+              localStorage.setItem(storageKey, bytesToB64(cred.rawId));
+            } catch (_) {}
+            return JSON.stringify({
+              ok: true,
+              code: 'OK',
+              msg: 'Huella / Face ID vinculado y verificado con éxito.'
+            });
+          }
+          return JSON.stringify({
+            ok: false,
+            code: 'INVALID_CREDENTIAL',
+            msg: 'No se pudo verificar tu huella o rostro. Acceso denegado.'
+          });
+        });
+      }
+
+      return authPromise.catch(function(err) {
+        var name = (err && err.name) ? err.name : 'Error';
+        var msg = 'No se reconoció tu huella o rostro, o la verificación fue cancelada.';
+        if (name === 'NotAllowedError') {
+          msg = 'Verificación cancelada o no se detectó tu huella / Face ID. Intenta de nuevo.';
+        } else if (name === 'NotSupportedError') {
+          msg = 'Tu dispositivo no soporta verificación biométrica (Huella / Face ID).';
+        } else if (name === 'SecurityError') {
+          msg = 'Error de seguridad del navegador para biometría. Asegúrate de usar HTTPS.';
+        } else if (name === 'InvalidStateError') {
+          msg = 'La credencial biométrica cambió. Toca "Re-vincular biometría" e intenta de nuevo.';
+        }
+        return JSON.stringify({
+          ok: false,
+          code: name,
+          msg: msg
+        });
+      });
+    };
   </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
