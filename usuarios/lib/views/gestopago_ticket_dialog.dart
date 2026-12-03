@@ -45,6 +45,7 @@ class GestoPagoTicketDialog extends StatelessWidget {
     final double monto = (datosTicket['monto'] as num?)?.toDouble() ?? 0.0;
     final fecha = _formatearFecha();
     final pin = datosTicket['pinDigital'];
+    final leyenda = _obtenerLeyenda();
     final xml = datosTicket['xmlOficial'] ??
         (datosTicket['detalles'] != null ? datosTicket['detalles']['xmlOficial'] : null);
 
@@ -60,7 +61,7 @@ Fecha: $fecha
 Comisión: ${_obtenerComision()}
 Saldo restante: ${_obtenerSaldoRestante()}
 Total pagado: \$${monto.toStringAsFixed(2)}
-${pin != null ? '\n🎁 PIN DIGITAL: $pin\n' : ''}=============================
+${pin != null ? '\n🎁 PIN DIGITAL: $pin\n' : ''}${leyenda.isNotEmpty ? '\nLeyenda: $leyenda\n' : ''}=============================
 ''';
 
     if (xml != null && xml.toString().trim().isNotEmpty) {
@@ -159,6 +160,21 @@ $xml
     return '\$0.00';
   }
 
+  String _obtenerLeyenda() {
+    final direct = datosTicket['leyenda']?.toString().trim() ?? '';
+    if (direct.isNotEmpty) return direct;
+    final gp = datosTicket['leyendaGestoPago']?.toString().trim() ?? '';
+    if (gp.isNotEmpty) return gp;
+    final leg = datosTicket['legend']?.toString().trim() ?? '';
+    if (leg.isNotEmpty) return leg;
+    final det = datosTicket['detalles'];
+    if (det is Map) {
+      final dLeyenda = det['leyenda']?.toString().trim() ?? '';
+      if (dLeyenda.isNotEmpty) return dLeyenda;
+    }
+    return '';
+  }
+
   @override
   Widget build(BuildContext context) {
     final folio = _obtenerFolio();
@@ -170,6 +186,7 @@ $xml
     final double monto = (datosTicket['monto'] as num?)?.toDouble() ?? 0.0;
     final fecha = _formatearFecha();
     final pin = datosTicket['pinDigital'];
+    final leyenda = _obtenerLeyenda();
     final xmlOficial = (datosTicket['xmlOficial'] ??
         (datosTicket['detalles'] != null ? datosTicket['detalles']['xmlOficial'] ?? '' : '')).toString();
     final comision = _obtenerComision();
@@ -400,6 +417,55 @@ $xml
                         ],
                       ),
                     ),
+
+                    // 6.5 Leyenda Oficial del Producto / Servicio (GestoPago)
+                    if (leyenda.isNotEmpty) ...[
+                      const SizedBox(height: 14),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFAF9FD),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: const Color(0xFFE4DDF4),
+                            width: 1.2,
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Row(
+                              children: [
+                                Icon(
+                                  Icons.info_outline_rounded,
+                                  size: 16,
+                                  color: Color(0xFF6750A4),
+                                ),
+                                SizedBox(width: 6),
+                                Text(
+                                  'Leyenda del producto',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF6750A4),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              leyenda,
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                color: Color(0xFF4A4A4A),
+                                height: 1.4,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
 
                     const SizedBox(height: 22),
 

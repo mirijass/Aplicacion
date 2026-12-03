@@ -212,6 +212,45 @@ class _GestoPagoViewState extends State<GestoPagoView> {
   // FLUJOS DE PAGO Y DIÁLOGOS
   // ===========================================================================
 
+  /// Recuadro compacto para mostrar la leyenda oficial del producto antes de pagar
+  Widget _buildLeyendaProductoBox(String legend) {
+    final texto = legend.trim();
+    if (texto.isEmpty) return const SizedBox.shrink();
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: AppTheme.primaryExtraLight.withAlpha(140),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppTheme.primaryLight),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Padding(
+            padding: EdgeInsets.only(top: 1),
+            child: Icon(
+              Icons.info_outline_rounded,
+              size: 16,
+              color: AppTheme.primaryPurple,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              texto,
+              style: const TextStyle(
+                fontSize: 11.5,
+                color: AppTheme.textMuted,
+                height: 1.35,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   /// Diálogo para procesar Recarga Telefónica (10 dígitos + confirmación + validación de saldo)
   void _abrirModalRecarga(ProductoXml servicio) {
     final telCtrl = TextEditingController();
@@ -302,6 +341,7 @@ class _GestoPagoViewState extends State<GestoPagoView> {
                       ],
                     ),
                     const Divider(height: 20),
+                    _buildLeyendaProductoBox(servicio.legend),
 
                     // Alerta si no dispone de saldo suficiente
                     if (!saldoAlcanza)
@@ -539,6 +579,7 @@ class _GestoPagoViewState extends State<GestoPagoView> {
                       ],
                     ),
                     const Divider(height: 20),
+                    _buildLeyendaProductoBox(servicio.legend),
 
                     // Alerta si no dispone de saldo suficiente
                     if (!saldoAlcanza && montoActual > 0)
@@ -818,6 +859,7 @@ class _GestoPagoViewState extends State<GestoPagoView> {
                       ],
                     ),
                     const Divider(height: 20),
+                    _buildLeyendaProductoBox(servicio.legend),
 
                     // Alerta si no dispone de saldo suficiente
                     if (!saldoAlcanza)
@@ -1750,6 +1792,20 @@ class _GestoPagoViewState extends State<GestoPagoView> {
                           color: isDark ? Colors.grey.shade500 : AppTheme.textLight,
                         ),
                       ),
+                      if (item.legend.trim().isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          item.legend.trim(),
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontStyle: FontStyle.italic,
+                            color: isDark ? Colors.grey.shade400 : AppTheme.textMuted,
+                            height: 1.25,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -2014,6 +2070,20 @@ class _GestoPagoViewState extends State<GestoPagoView> {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
+                                if (mov.detalles?['leyenda'] != null &&
+                                    mov.detalles!['leyenda'].toString().trim().isNotEmpty) ...[
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    mov.detalles!['leyenda'].toString().trim(),
+                                    style: const TextStyle(
+                                      fontSize: 10.5,
+                                      fontStyle: FontStyle.italic,
+                                      color: AppTheme.primaryPurple,
+                                    ),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ],
                               ],
                             ),
                           ),

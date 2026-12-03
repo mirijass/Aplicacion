@@ -1358,7 +1358,7 @@ ${response.body}
             fecha: fechaFormateada,
             referencia: servicio.tipoFront == 2 ? referencia.trim() : '',
             pin: pinGenerado,
-            legend: esTarjeta ? servicio.legend : null,
+            legend: servicio.legend.trim().isNotEmpty ? servicio.legend.trim() : null,
             codigo: '01',
             texto: 'Operacion realizada con exito',
           );
@@ -1411,7 +1411,7 @@ $xmlCompletado
           fecha: fechaFormateada,
           referencia: servicio.tipoFront == 2 ? referencia.trim() : '',
           pin: pinGenerado,
-          legend: esTarjeta ? servicio.legend : null,
+          legend: servicio.legend.trim().isNotEmpty ? servicio.legend.trim() : null,
           codigo: '01',
           texto: 'Operacion realizada con exito',
         );
@@ -1532,9 +1532,25 @@ $xmlCompletado
         ? txResponse.referencia.trim()
         : refLimpia;
     final pinReal = txResponse.pin.trim().isNotEmpty ? txResponse.pin.trim() : null;
-    final leyendaReal = txResponse.legend.trim().isNotEmpty
+    String leyendaReal = txResponse.legend.trim().isNotEmpty
         ? txResponse.legend.trim()
-        : servicio.legend;
+        : servicio.legend.trim();
+    if (leyendaReal.isEmpty) {
+      // Buscar leyenda oficial en el catálogo local por ID o nombre de servicio
+      for (final item in GestoPagoCatalogData.catalogoCompleto) {
+        if ((servicio.idProducto != null && item.idProducto == servicio.idProducto) ||
+            item.servicio.toLowerCase() == servicio.servicio.toLowerCase()) {
+          if (item.legend.trim().isNotEmpty) {
+            leyendaReal = item.legend.trim();
+            break;
+          }
+        }
+      }
+    }
+    if (leyendaReal.isEmpty) {
+      leyendaReal =
+          'Servicio ${servicio.servicio} (${servicio.producto}) procesado por GESTO PAGO DE SERVICIOS, S.A.P.I. DE C.V. Conserva tu comprobante para cualquier aclaración.';
+    }
 
     // 8. Sincronizar el saldo real (<SALDO>) y comisión (<COMISION>) en el controlador
     final saldoController = SaldoProveedorController();
@@ -1569,6 +1585,7 @@ $xmlCompletado
         'esRecarga': esRecarga,
         'monto': montoReal,
         'pinDigital': pinReal,
+        'leyenda': leyendaReal,
         'apiProveedor': 'GestoPago API Online (sendTx.do)',
       },
     );

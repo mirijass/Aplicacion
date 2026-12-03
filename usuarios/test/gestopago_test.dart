@@ -258,6 +258,7 @@ void main() {
         'comisionProveedorXml': 7.0,
         'saldoProveedorXml': 42999.89,
         'monto': 10.0,
+        'leyenda': 'Atención a clientes Telcel *264 desde tu celular. Conserva tu comprobante.',
         'xmlOficial': '<RESPONSE><ID_TX>949515254</ID_TX></RESPONSE>',
       };
 
@@ -286,6 +287,11 @@ void main() {
       expect(find.text('\$42999.89'), findsOneWidget);
       expect(find.text('Total pagado'), findsOneWidget);
       expect(find.text('\$10.00'), findsOneWidget);
+      expect(find.text('Leyenda del producto'), findsOneWidget);
+      expect(
+        find.text('Atención a clientes Telcel *264 desde tu celular. Conserva tu comprobante.'),
+        findsOneWidget,
+      );
       expect(find.text('VOLVER AL CATÁLOGO'), findsOneWidget);
       expect(find.byIcon(Icons.check_rounded), findsOneWidget);
     });
