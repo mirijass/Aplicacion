@@ -103,6 +103,7 @@ class GestoPagoService {
 
   /// Último mensaje de error real devuelto por el proveedor
   static String? ultimoErrorProveedor;
+  static String ultimoUpcEnviado = '';
 
   /// Extrae y conserva `JSESSIONID` si el servidor GestoPago lo envía en `Set-Cookie`
   static void _capturarCookieSesion(http.Response response) {
@@ -744,11 +745,9 @@ Header X-API-Key: $apiKey
       }
     }
 
-    // Si la base de datos local tenía una versión anterior sin los productos oficiales de prueba
-    // de la documentación de GestoPago (Telcel 10 idProducto=582, Telmex idProducto=205, Netflix idProducto=7030),
-    // actualizamos la tabla con el catálogo oficial completo.
-    final tieneProductosOficiales = productos.any((p) => p.idProducto == 582 && p.idServicio == 133);
-    if (productos.isEmpty || !tieneProductosOficiales) {
+    // Si no se pudo descargar ningún producto de getProductList.do (p.ej. sin red / CORS),
+    // usar el catálogo oficial local como respaldo para que nunca quede vacío.
+    if (productos.isEmpty) {
       await XmlParserService.guardarProductosXmlBatch(
         GestoPagoCatalogData.catalogoCompleto,
         limpiarAntes: true,
@@ -1233,6 +1232,7 @@ signed: $signedPayload
       monto: monto,
       codigoPromocional: codigoPromocional,
     );
+    ultimoUpcEnviado = payloadMap['upc']?.toString() ?? '';
     final payloadJson = jsonEncode(payloadMap);
 
     // 2. Firmar Petición (AES-256-CBC)
@@ -1509,15 +1509,21 @@ $xmlCompletado
         txResponse.textoMensaje.toLowerCase().contains('aplicada exitosamente');
 
     if (!txResponse.esExitosa && !esAplicadaPorConfirmTx) {
+      final leyendaError = txResponse.legend.trim().isNotEmpty
+          ? txResponse.legend.trim()
+          : servicio.legend.trim();
       return {
         'exito': false,
         'codigoXml': txResponse.codigoMensaje,
         'mensajeXml': txResponse.textoMensaje,
         'idTx': txResponse.idTx,
         'numeroAutorizacion': txResponse.numAutorizacion,
+        'upc': ultimoUpcEnviado,
+        'leyenda': leyendaError,
         'xmlOficial': txResponse.xmlRaw,
-        'mensaje':
-            'GestoPago (Código ${txResponse.codigoMensaje}): ${txResponse.textoMensaje}',
+        'mensaje': leyendaError.isNotEmpty
+            ? 'GestoPago (Código ${txResponse.codigoMensaje}): ${txResponse.textoMensaje}\n\nLeyenda del producto: $leyendaError'
+            : 'GestoPago (Código ${txResponse.codigoMensaje}): ${txResponse.textoMensaje}',
       };
     }
 
@@ -1549,7 +1555,7 @@ $xmlCompletado
     }
     if (leyendaReal.isEmpty) {
       leyendaReal =
-          'Servicio ${servicio.servicio} (${servicio.producto}) procesado por GESTO PAGO DE SERVICIOS, S.A.P.I. DE C.V. Conserva tu comprobante para cualquier aclaración.';
+          'Para cualquier duda o aclaración con tu pago de ${servicio.servicio} (${servicio.producto}), conserva tu comprobante de pago con tu folio y autorización. Servicio procesado por GESTO PAGO DE SERVICIOS, S.A.P.I. DE C.V.';
     }
 
     // 8. Sincronizar el saldo real (<SALDO>) y comisión (<COMISION>) en el controlador
@@ -1571,6 +1577,7 @@ $xmlCompletado
         'servicio': servicio.servicio,
         'producto': servicio.producto,
         'referencia': referenciaReal,
+        'upc': ultimoUpcEnviado,
         'folio': folioIdTx,
         'idTx': folioIdTx,
         'numeroAutorizacion': numeroAutorizacionReal,
@@ -1595,6 +1602,7 @@ $xmlCompletado
       'folioGestoPago': folioIdTx.isNotEmpty ? folioIdTx : numeroAutorizacionReal,
       'idTx': folioIdTx,
       'numeroAutorizacion': numeroAutorizacionReal,
+      'upc': ultimoUpcEnviado,
       'saldoProveedorXml': saldoRestanteReal,
       'comisionProveedorXml': comisionReal,
       'saldoFormateadoXml': txResponse.saldoFormateado,

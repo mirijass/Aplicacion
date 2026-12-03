@@ -250,6 +250,7 @@ void main() {
         'exito': true,
         'idTx': '949515254',
         'numeroAutorizacion': '100020492',
+        'upc': '081395092872919',
         'servicio': 'Telcel',
         'producto': 'Telcel 10',
         'referencia': '1111111111',
@@ -258,7 +259,7 @@ void main() {
         'comisionProveedorXml': 7.0,
         'saldoProveedorXml': 42999.89,
         'monto': 10.0,
-        'leyenda': 'Atención a clientes Telcel *264 desde tu celular. Conserva tu comprobante.',
+        'leyenda': 'Para cualquier duda o aclaración con tu recarga Telcel, comunícate al *264 desde tu celular. Conserva tu comprobante de pago.',
         'xmlOficial': '<RESPONSE><ID_TX>949515254</ID_TX></RESPONSE>',
       };
 
@@ -281,6 +282,8 @@ void main() {
       expect(find.text('28/Oct/2026 19:16:35'), findsOneWidget);
       expect(find.text('Autorización'), findsOneWidget);
       expect(find.text('100020492'), findsOneWidget);
+      expect(find.text('Referencia interna (UPC)'), findsOneWidget);
+      expect(find.text('081395092872919'), findsOneWidget);
       expect(find.text('Comisión'), findsOneWidget);
       expect(find.text('\$7.00'), findsOneWidget);
       expect(find.text('Saldo restante'), findsOneWidget);
@@ -289,11 +292,33 @@ void main() {
       expect(find.text('\$10.00'), findsOneWidget);
       expect(find.text('Leyenda del producto'), findsOneWidget);
       expect(
-        find.text('Atención a clientes Telcel *264 desde tu celular. Conserva tu comprobante.'),
+        find.text('Para cualquier duda o aclaración con tu recarga Telcel, comunícate al *264 desde tu celular. Conserva tu comprobante de pago.'),
         findsOneWidget,
       );
+      expect(find.text('Copiar folio'), findsOneWidget);
       expect(find.text('VOLVER AL CATÁLOGO'), findsOneWidget);
       expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+    });
+
+    test('Parsea <legend><![CDATA[...]]></legend> oficial desde getProductList.do', () {
+      const xmlCatalogo = '''<?xml version='1.0' encoding='UTF-8'?>
+<RESPONSE>
+  <MENSAJE><CODIGO>01</CODIGO><TEXTO>OK</TEXTO></MENSAJE>
+  <PRODUCTOS>
+    <producto servicio='JMAS Chihuahua' producto='JMAS Chihuahua' idServicio='190' idProducto='700' idCatTipoServicio='15' tipoFront='2' hasDigitoVerificador='false' precio='10.0' showAyuda='false' tipoReferencia='c'>
+      <legend>
+        <![CDATA[Para cualquier duda o aclaracion con tu pago comunícate al 073 desde la ciudad de Chihuahua. Conserva tu comprobante de pago.]]>
+      </legend>
+    </producto>
+  </PRODUCTOS>
+</RESPONSE>''';
+
+      final parsed = RespuestaXml.fromXmlString(xmlCatalogo);
+      expect(parsed.productos.length, 1);
+      expect(
+        parsed.productos.first.legend,
+        equals('Para cualquier duda o aclaracion con tu pago comunícate al 073 desde la ciudad de Chihuahua. Conserva tu comprobante de pago.'),
+      );
     });
   });
 }

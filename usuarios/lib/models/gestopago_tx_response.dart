@@ -70,8 +70,20 @@ class GestoPagoTxResponse {
     final pinRoot = responseElement.findElements('PIN').firstOrNull?.innerText.trim() ?? '';
     final pin = pinMsg.isNotEmpty ? pinMsg : pinRoot;
 
-    final legendMsg = mensajeNode?.findElements('legend').firstOrNull?.innerText.trim() ?? '';
-    final legendRoot = responseElement.findElements('legend').firstOrNull?.innerText.trim() ?? '';
+    String extractLegend(XmlElement? parent) {
+      if (parent == null) return '';
+      for (final child in parent.childElements) {
+        final tag = child.name.local.toLowerCase();
+        if (tag == 'legend' || tag == 'leyenda') {
+          final txt = child.innerText.replaceAll(RegExp(r'\s+'), ' ').trim();
+          if (txt.isNotEmpty) return txt;
+        }
+      }
+      return '';
+    }
+
+    final legendMsg = extractLegend(mensajeNode);
+    final legendRoot = extractLegend(responseElement);
     final legend = legendMsg.isNotEmpty ? legendMsg : legendRoot;
 
     return GestoPagoTxResponse(

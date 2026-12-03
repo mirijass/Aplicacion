@@ -2029,82 +2029,107 @@ class _GestoPagoViewState extends State<GestoPagoView> {
                     final mov = _saldoCtrl.movimientos[index];
                     final esAbono = mov.tipo == TipoMovimientoSaldo.abono;
 
-                    return Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: AppTheme.surfaceCard,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: AppTheme.primaryExtraLight),
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: esAbono ? const Color(0xFFE8F5E9) : const Color(0xFFFFEBEE),
-                              shape: BoxShape.circle,
+                    final tieneDetallesPago = !esAbono && mov.detalles != null;
+
+                    return InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: tieneDetallesPago
+                          ? () {
+                              final det = Map<String, dynamic>.from(mov.detalles!);
+                              det['idTx'] ??= mov.folio;
+                              det['folioGestoPago'] ??= mov.folio;
+                              det['fechaGestoPago'] ??= mov.fecha;
+                              det['monto'] ??= mov.monto;
+                              det['saldoRestante'] ??= mov.saldoResultante;
+                              GestoPagoTicketDialog.show(context, det);
+                            }
+                          : null,
+                      child: Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppTheme.surfaceCard,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: AppTheme.primaryExtraLight),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: esAbono ? const Color(0xFFE8F5E9) : const Color(0xFFFFEBEE),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                esAbono ? Icons.arrow_downward_rounded : Icons.arrow_upward_rounded,
+                                color: esAbono ? const Color(0xFF2E7D32) : AppTheme.errorColor,
+                                size: 18,
+                              ),
                             ),
-                            child: Icon(
-                              esAbono ? Icons.arrow_downward_rounded : Icons.arrow_upward_rounded,
-                              color: esAbono ? const Color(0xFF2E7D32) : AppTheme.errorColor,
-                              size: 18,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  mov.concepto,
-                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  mov.detalles?['numeroAutorizacion'] != null
-                                      ? 'Aut: ${mov.detalles!['numeroAutorizacion']} • Folio: ${mov.folio} • ${mov.fecha}'
-                                      : 'Folio: ${mov.folio} • ${mov.fecha}',
-                                  style: const TextStyle(fontSize: 11, color: AppTheme.textMuted),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                if (mov.detalles?['leyenda'] != null &&
-                                    mov.detalles!['leyenda'].toString().trim().isNotEmpty) ...[
-                                  const SizedBox(height: 3),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
                                   Text(
-                                    mov.detalles!['leyenda'].toString().trim(),
-                                    style: const TextStyle(
-                                      fontSize: 10.5,
-                                      fontStyle: FontStyle.italic,
-                                      color: AppTheme.primaryPurple,
-                                    ),
-                                    maxLines: 2,
+                                    mov.concepto,
+                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                                    maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                   ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    mov.detalles?['numeroAutorizacion'] != null
+                                        ? 'Aut: ${mov.detalles!['numeroAutorizacion']} • Folio: ${mov.folio} • ${mov.fecha}'
+                                        : 'Folio: ${mov.folio} • ${mov.fecha}',
+                                    style: const TextStyle(fontSize: 11, color: AppTheme.textMuted),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  if (mov.detalles?['leyenda'] != null &&
+                                      mov.detalles!['leyenda'].toString().trim().isNotEmpty) ...[
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      mov.detalles!['leyenda'].toString().trim(),
+                                      style: const TextStyle(
+                                        fontSize: 10.5,
+                                        fontStyle: FontStyle.italic,
+                                        color: AppTheme.primaryPurple,
+                                      ),
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
                                 ],
+                              ),
+                            ),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(
+                                  '${esAbono ? '+' : '-'}\$${mov.monto.toStringAsFixed(2)}',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 14,
+                                    color: esAbono ? const Color(0xFF2E7D32) : AppTheme.errorColor,
+                                  ),
+                                ),
+                                Text(
+                                  'Saldo: \$${mov.saldoResultante.toStringAsFixed(2)}',
+                                  style: const TextStyle(fontSize: 10, color: Colors.grey),
+                                ),
+                                if (tieneDetallesPago)
+                                  const Text(
+                                    'Ver ticket ›',
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppTheme.primaryPurple,
+                                    ),
+                                  ),
                               ],
                             ),
-                          ),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Text(
-                                '${esAbono ? '+' : '-'}\$${mov.monto.toStringAsFixed(2)}',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 14,
-                                  color: esAbono ? const Color(0xFF2E7D32) : AppTheme.errorColor,
-                                ),
-                              ),
-                              Text(
-                                'Saldo: \$${mov.saldoResultante.toStringAsFixed(2)}',
-                                style: const TextStyle(fontSize: 10, color: Colors.grey),
-                              ),
-                            ],
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     );
                   },

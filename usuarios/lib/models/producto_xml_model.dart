@@ -46,10 +46,24 @@ class ProductoXml {
     this.legend = '',
   });
 
-  /// Deserializar desde un elemento XML (`<producto ...><legend>...</legend></producto>`)
+  /// Deserializar desde un elemento XML (`<producto ...><legend><![CDATA[...]]></legend></producto>`)
   factory ProductoXml.fromXmlElement(XmlElement element) {
-    final legendNode = element.findElements('legend').firstOrNull;
-    final legendText = legendNode?.innerText.trim() ?? '';
+    String legendText = '';
+    for (final child in element.childElements) {
+      final tag = child.name.local.toLowerCase();
+      if (tag == 'legend' || tag == 'leyenda') {
+        final txt = child.innerText.replaceAll(RegExp(r'\s+'), ' ').trim();
+        if (txt.isNotEmpty) {
+          legendText = txt;
+          break;
+        }
+      }
+    }
+    if (legendText.isEmpty) {
+      final attrLegend =
+          element.getAttribute('legend') ?? element.getAttribute('leyenda') ?? '';
+      legendText = attrLegend.replaceAll(RegExp(r'\s+'), ' ').trim();
+    }
 
     return ProductoXml(
       idProducto: int.tryParse(element.getAttribute('idProducto') ?? ''),

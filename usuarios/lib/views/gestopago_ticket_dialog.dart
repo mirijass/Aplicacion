@@ -160,6 +160,17 @@ $xml
     return '\$0.00';
   }
 
+  String _obtenerUpc() {
+    final direct = datosTicket['upc']?.toString().trim() ?? '';
+    if (direct.isNotEmpty) return direct;
+    final det = datosTicket['detalles'];
+    if (det is Map) {
+      final dUpc = det['upc']?.toString().trim() ?? '';
+      if (dUpc.isNotEmpty) return dUpc;
+    }
+    return '';
+  }
+
   String _obtenerLeyenda() {
     final direct = datosTicket['leyenda']?.toString().trim() ?? '';
     if (direct.isNotEmpty) return direct;
@@ -179,6 +190,7 @@ $xml
   Widget build(BuildContext context) {
     final folio = _obtenerFolio();
     final numeroAutorizacion = _obtenerAutorizacion();
+    final upc = _obtenerUpc();
     final esRecarga = datosTicket['esRecarga'] == true;
     final servicio = (datosTicket['servicio'] ?? '').toString();
     final producto = (datosTicket['producto'] ?? '').toString();
@@ -313,6 +325,12 @@ $xml
                       _buildFila(
                         label: 'Autorización',
                         value: numeroAutorizacion,
+                        isSelectable: true,
+                      ),
+                    if (upc.isNotEmpty)
+                      _buildFila(
+                        label: 'Referencia interna (UPC)',
+                        value: upc,
                         isSelectable: true,
                       ),
 
@@ -467,7 +485,44 @@ $xml
                       ),
                     ],
 
-                    const SizedBox(height: 22),
+                    if (folio.isNotEmpty) ...[
+                      const SizedBox(height: 14),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 44,
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: const Color(0xFF6750A4),
+                            side: const BorderSide(
+                              color: Color(0xFF6750A4),
+                              width: 1.3,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          icon: const Icon(Icons.copy_rounded, size: 18),
+                          label: const Text(
+                            'Copiar folio',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          onPressed: () {
+                            Clipboard.setData(ClipboardData(text: folio));
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('Folio $folio copiado al portapapeles'),
+                                duration: const Duration(seconds: 2),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+
+                    const SizedBox(height: 14),
 
                     // 7. Botón Principal: VOLVER AL CATÁLOGO
                     SizedBox(

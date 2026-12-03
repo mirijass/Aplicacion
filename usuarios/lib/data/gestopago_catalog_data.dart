@@ -18,7 +18,7 @@ class GestoPagoCatalogData {
       precio: 10.0,
       showAyuda: false,
       tipoReferencia: 'a',
-      legend: 'Atención a clientes Telcel *264 desde tu celular. Conserva tu comprobante.',
+      legend: 'Para cualquier duda o aclaración con tu recarga Telcel, comunícate al *264 desde tu celular o al 800 710 5687. Conserva tu comprobante de pago.',
     ),
     ProductoXml(
       idProducto: 308,
@@ -31,7 +31,7 @@ class GestoPagoCatalogData {
       precio: 10.0,
       showAyuda: false,
       tipoReferencia: 'a',
-      legend: 'Atención a clientes Movistar *611. Conserva tu comprobante.',
+      legend: 'Para cualquier duda o aclaración con tu recarga Movistar, comunícate al *611 desde tu celular o al 800 888 8366. Conserva tu comprobante de pago.',
     ),
     ProductoXml(
       idProducto: 205,
@@ -44,7 +44,7 @@ class GestoPagoCatalogData {
       precio: 10.0,
       showAyuda: false,
       tipoReferencia: 'b',
-      legend: 'Para aclaraciones comunícate al 800 123 0000.',
+      legend: 'Para cualquier duda o aclaración con tu pago Telmex, comunícate al 800 123 0000 o ingresa a telmex.com. Tu pago se refleja en un máximo de 24 horas hábiles. Conserva tu comprobante de pago.',
     ),
     ProductoXml(
       idProducto: 7030,
@@ -57,7 +57,7 @@ class GestoPagoCatalogData {
       precio: 300.0,
       showAyuda: false,
       tipoReferencia: 'a',
-      legend: 'Para comenzar a ver: 1. Visita www.netflix.com/codigo 2. Ingresa el código.',
+      legend: 'Para comenzar a ver: 1. Visita www.netflix.com/codigo 2. Ingresa el PIN impreso en tu comprobante. Para dudas o aclaraciones visita help.netflix.com. Conserva tu comprobante de pago.',
     ),
     ProductoXml(
       idProducto: 186,
@@ -70,7 +70,7 @@ class GestoPagoCatalogData {
       precio: 10.0,
       showAyuda: false,
       tipoReferencia: 'c',
-      legend: 'Conserva tu comprobante de pago.',
+      legend: 'Para cualquier duda o aclaración con tu pago Axtel, comunícate al servicio de Atención a Clientes al 800 515 1414. Conserva tu comprobante de pago.',
     ),
     ProductoXml(
       idProducto: 189,
@@ -83,7 +83,7 @@ class GestoPagoCatalogData {
       precio: 10.0,
       showAyuda: false,
       tipoReferencia: 'c',
-      legend: 'Conserva tu comprobante de pago.',
+      legend: 'Para cualquier duda o aclaración con tu pago de CMAPAS Salamanca, comunícate al 073 o al (464) 647 4500. Conserva tu comprobante de pago.',
     ),
     ProductoXml(
       idProducto: 190,
@@ -96,7 +96,7 @@ class GestoPagoCatalogData {
       precio: 10.0,
       showAyuda: false,
       tipoReferencia: 'c',
-      legend: 'Conserva tu comprobante de pago.',
+      legend: 'Para cualquier duda o aclaración con tu pago Dish, comunícate al servicio de Atención a Clientes al 55 9628 3474. Conserva tu comprobante de pago.',
     ),
     ProductoXml(
       idProducto: 192,
@@ -109,7 +109,7 @@ class GestoPagoCatalogData {
       precio: 10.0,
       showAyuda: false,
       tipoReferencia: 'c',
-      legend: 'Conserva tu comprobante de pago.',
+      legend: 'Para cualquier duda o aclaración con tu pago de Omnibus de México, comunícate al 800 765 6636. Conserva tu comprobante de pago.',
     ),
     ProductoXml(
       idProducto: 193,
